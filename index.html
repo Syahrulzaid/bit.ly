@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tebak Siapa? — Puzzle Game</title>
+
+    <!-- Google Fonts elegan -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+    <style>
+        /* ── reset & dasar ── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(145deg, #f6f1eb 0%, #e8dfd6 100%);
+            padding: 20px;
+            margin: 0;
+        }
+
+        /* ── container utama ── */
+        .game-container {
+            width: 100%;
+            max-width: 520px;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 48px 48px 40px 40px;
+            box-shadow:
+                0 30px 60px rgba(0, 0, 0, 0.10),
+                0 10px 30px rgba(0, 0, 0, 0.06),
+                inset 0 1px 0 rgba(255, 255, 255, 0.7);
+            padding: 36px 32px 32px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* aksen dekoratif */
+        .game-container::before {
+            content: '';
+            position: absolute;
+            top: -80px;
+            right: -80px;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(201, 169, 110, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .game-container::after {
+            content: '';
+            position: absolute;
+            bottom: -60px;
+            left: -60px;
+            width: 160px;
+            height: 160px;
+            background: radial-gradient(circle, rgba(44, 62, 107, 0.08) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        /* ── layar (sembunyikan / tampilkan) ── */
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            animation: fadeInUp 0.5s ease forwards;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(24px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ── LOBBY ── */
+        .lobby-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #2C3E6B, #1a2a4a);
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: #C9A96E;
+            margin-bottom: 20px;
+            box-shadow: 0 12px 24px rgba(44, 62, 107, 0.25);
+        }
+
+        .lobby-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 38px;
+            font-weight: 600;
+            font-style: italic;
+            color: #2C3E6B;
+            letter-spacing: -0.5px;
+            margin-bottom: 6px;
+        }
+
+        .lobby-title span {
+            color: #C9A96E;
+        }
+
+        .lobby-sub {
+            font-size: 16px;
+            font-weight: 400;
+            color: #6b5f53;
+            margin-bottom: 6px;
+            letter-spacing: 0.3px;
+        }
+
+        .lobby-desc {
+            font-size: 14px;
+            font-weight: 300;
+            color: #7a6e62;
+            line-height: 1.6;
+            max-width: 320px;
+            margin: 6px auto 28px;
+        }
+
+        /* ── daftar nama di lobby dihilangkan ── */
+
+        .btn-primary {
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 17px;
+            padding: 14px 48px;
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #2C3E6B, #1f3257);
+            color: #fff;
+            box-shadow: 0 12px 28px rgba(44, 62, 107, 0.30);
+            transition: all 0.25s ease;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 18px 36px rgba(44, 62, 107, 0.35);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.96);
+        }
+
+        .btn-primary::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.10), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+
+        .btn-primary:hover::after {
+            transform: translateX(100%);
+        }
+
+        .btn-secondary {
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            font-size: 15px;
+            padding: 12px 40px;
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            background: rgba(44, 62, 107, 0.08);
+            color: #2C3E6B;
+            border: 1px solid rgba(44, 62, 107, 0.15);
+            transition: all 0.25s ease;
+            letter-spacing: 0.3px;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(44, 62, 107, 0.14);
+            transform: translateY(-2px);
+        }
+
+        /* ── GAME ── */
+        .game-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .game-progress {
+            font-size: 13px;
+            font-weight: 500;
+            color: #7a6e62;
+            background: rgba(255, 255, 255, 0.5);
+            padding: 6px 16px;
+            border-radius: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        .game-score {
+            font-size: 15px;
+            font-weight: 600;
+            color: #2C3E6B;
+            background: rgba(255, 255, 255, 0.6);
+            padding: 6px 18px;
+            border-radius: 40px;
+            border: 1px solid rgba(201, 169, 110, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .game-score span {
+            color: #C9A96E;
+            font-size: 18px;
+        }
+
+        /* foto */
+        .photo-frame {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-width: 360px;
+            margin: 4px auto 14px;
+            border-radius: 28px;
+            overflow: hidden;
+            box-shadow:
+                0 16px 40px rgba(0, 0, 0, 0.10),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+            background: #f0ebe5;
+            position: relative;
+        }
+
+        .photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* fallback jika gambar gagal */
+        .photo-frame .img-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #e8dfd6, #d5c9bd);
+            color: #8a7a6a;
+            font-size: 14px;
+            font-weight: 400;
+        }
+
+        .game-question {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            font-weight: 600;
+            font-style: italic;
+            color: #2C3E6B;
+            margin: 6px 0 10px;
+        }
+
+        .game-question small {
+            font-family: 'Inter', sans-serif;
+            font-style: normal;
+            font-weight: 400;
+            font-size: 15px;
+            color: #7a6e62;
+            display: block;
+            margin-top: 2px;
+        }
+
+        /* input & submit */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            max-width: 360px;
+            margin: 10px auto 6px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 14px 20px;
+            border: 2px solid rgba(44, 62, 107, 0.12);
+            border-radius: 60px;
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 400;
+            color: #2d2d2d;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(4px);
+            outline: none;
+            transition: all 0.25s ease;
+        }
+
+        .input-group input:focus {
+            border-color: #C9A96E;
+            box-shadow: 0 0 0 4px rgba(201, 169, 110, 0.15);
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .input-group input::placeholder {
+            color: #a99a8a;
+            font-weight: 300;
+        }
+
+        .input-group input:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-submit {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 60px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 15px;
+            color: #fff;
+            background: linear-gradient(135deg, #C9A96E, #b8944a);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 8px 20px rgba(201, 169, 110, 0.30);
+            white-space: nowrap;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(201, 169, 110, 0.35);
+        }
+
+        .btn-submit:active {
+            transform: scale(0.95);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* feedback */
+        .feedback {
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            font-size: 15px;
+            margin-top: 8px;
+            padding: 6px 16px;
+            border-radius: 40px;
+            transition: all 0.3s ease;
+            width: 100%;
+            max-width: 360px;
+        }
+
+        .feedback.success {
+            color: #1e7a5a;
+            background: rgba(30, 122, 90, 0.10);
+        }
+
+        .feedback.error {
+            color: #b13e4b;
+            background: rgba(177, 62, 75, 0.10);
+        }
+
+        .feedback.empty {
+            color: transparent;
+            background: transparent;
+        }
+
+        /* ── RESULT ── */
+        .result-icon {
+            font-size: 64px;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .result-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 32px;
+            font-weight: 600;
+            font-style: italic;
+            color: #2C3E6B;
+            margin-bottom: 4px;
+        }
+
+        .result-title span {
+            color: #C9A96E;
+        }
+
+        .result-message {
+            font-size: 16px;
+            color: #6b5f53;
+            font-weight: 400;
+            line-height: 1.6;
+            max-width: 300px;
+            margin: 6px auto 18px;
+        }
+
+        .result-final-score {
+            font-size: 48px;
+            font-weight: 700;
+            color: #2C3E6B;
+            background: rgba(255, 255, 255, 0.6);
+            padding: 4px 28px;
+            border-radius: 60px;
+            border: 1px solid rgba(201, 169, 110, 0.25);
+            margin-bottom: 24px;
+            display: inline-block;
+        }
+
+        .result-final-score span {
+            color: #C9A96E;
+        }
+
+        .result-stats {
+            font-size: 14px;
+            color: #7a6e62;
+            margin-bottom: 22px;
+        }
+
+        .result-stats strong {
+            color: #2C3E6B;
+        }
+
+        /* ── responsif ── */
+        @media (max-width: 480px) {
+            .game-container {
+                padding: 24px 18px 24px;
+                border-radius: 32px;
+            }
+
+            .lobby-title {
+                font-size: 30px;
+            }
+
+            .photo-frame {
+                max-width: 280px;
+                border-radius: 20px;
+            }
+
+            .game-question {
+                font-size: 20px;
+            }
+
+            .input-group {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .btn-submit {
+                width: 100%;
+                justify-content: center;
+                padding: 14px;
+            }
+
+            .game-header {
+                flex-wrap: wrap;
+                gap: 8px;
+                justify-content: center;
+            }
+
+            .result-title {
+                font-size: 26px;
+            }
+
+            .result-final-score {
+                font-size: 38px;
+                padding: 2px 20px;
+            }
+
+            .lobby-icon {
+                width: 64px;
+                height: 64px;
+                font-size: 32px;
+                border-radius: 20px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .game-container {
+                padding: 18px 12px 20px;
+            }
+
+            .photo-frame {
+                max-width: 220px;
+            }
+
+            .lobby-title {
+                font-size: 26px;
+            }
+        }
+
+        /* ── utility ── */
+        .mt-4 {
+            margin-top: 4px;
+        }
+        .mt-8 {
+            margin-top: 8px;
+        }
+        .mt-12 {
+            margin-top: 12px;
+        }
+        .mb-8 {
+            margin-bottom: 8px;
+        }
+        .gap-4 {
+            gap: 4px;
+        }
+        .flex-center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .w-full {
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container" id="app">
+
+        <!-- ═══ LOBBY ═══ -->
+        <div class="screen active" id="lobbyScreen">
+            <div class="lobby-icon">🧩</div>
+            <h1 class="lobby-title">Tebak <span>Nama</span></h1>
+            <p class="lobby-sub">✨ Temen!</p>
+            <p class="lobby-desc">
+                Lihat foto &amp; tebak siapa namanya.<br />
+                <span style="color:#C9A96E;font-weight:500;">+10</span> benar &nbsp;·&nbsp;
+                <span style="color:#b13e4b;font-weight:500;">−10</span> salah
+            </p>
+            <!-- daftar nama tidak ditampilkan -->
+            <button class="btn-primary" id="startBtn">▶ Mulai</button>
+        </div>
+
+        <!-- ═══ GAME ═══ -->
+        <div class="screen" id="gameScreen">
+            <div class="game-header">
+                <div class="game-progress" id="progressText">1 / 17</div>
+                <div class="game-score">
+                    <span>⭐</span> <span id="scoreText">0</span>
+                </div>
+            </div>
+
+            <div class="photo-frame" id="photoFrame">
+                <img id="photoImg" src="" alt="Foto" />
+            </div>
+
+            <div class="game-question">
+                Tebak siapa ini?
+                <small>ketik namanya di bawah</small>
+            </div>
+
+            <div class="input-group">
+                <input
+                type="text"
+                id="answerInput"
+                placeholder="Tulis nama..."
+                autocomplete="off"
+                spellcheck="false"
+                />
+                <button class="btn-submit" id="submitBtn">Jawab</button>
+            </div>
+
+            <div class="feedback empty" id="feedback"> </div>
+        </div>
+
+        <!-- ═══ RESULT ═══ -->
+        <div class="screen" id="resultScreen">
+            <span class="result-icon">🎉</span>
+            <h2 class="result-title">Terima <span>Kasih!</span></h2>
+            <p class="result-message">
+                Telah memainkan game ini.<br />
+                Semangat yaa!
+            </p>
+            <div class="result-final-score">
+                <span id="finalScore">0</span>
+            </div>
+            <div class="result-stats">
+                Benar: <strong id="finalCorrect">0</strong> &nbsp;·&nbsp;
+                Salah: <strong id="finalWrong">0</strong>
+            </div>
+            <button class="btn-primary" id="okBtn">↺ Kembali</button>
+        </div>
+
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ─── DAFTAR PESERTA (sesuai permintaan) ───────────────────────
+            // ★ GANTI URL GAMBAR di bawah dengan foto teman-temanmu!
+            //    Bisa pakai link gambar online atau path lokal.
+            //    Contoh: 'foto/hana.jpg' atau 'https://example.com/hana.jpg'
+            // ───────────────────────────────────────────────────────────────
+
+            const people = [{
+                // setiap object punya name (primary) dan aliases (array)
+                name: 'hana',
+                aliases: ['hana'],
+                image: 'https://files.catbox.moe/ih76ve.jpg'
+            }, {
+                name: 'adit',
+                aliases: ['adit'],
+                image: 'https://files.catbox.moe/ejqt5j.jpg'
+            }, {
+                name: 'irma',
+                aliases: ['irma'],
+                image: 'https://files.catbox.moe/5qsc5t.jpg'
+            }, {
+                name: 'wahyu',
+                aliases: ['wahyu'],
+                image: 'https://files.catbox.moe/kc186a.jpg'
+            }, {
+                name: 'tiyo',
+                aliases: ['tiyo', 'tio'],
+                image: 'https://files.catbox.moe/4ved3z.jpg'
+            }, {
+                name: 'alfi',
+                aliases: ['alfi', 'dewi'],
+                image: 'https:files.catbox.moe/bzuyoo.jpg'
+            }, {
+                name: 'arul',
+                aliases: ['arul', 'alu'],
+                image: 'https://files.catbox.moe/rjxcpc.jpg'
+            }, {
+                name: 'ayu',
+                aliases: ['ayu'],
+                image: 'https://files.catbox.moe/da8qaf.jpg'
+            }, {
+                name: 'syahara',
+                aliases: ['syahara'],
+                image: 'https://files.catbox.moe/6pqx0x.jpg'
+            }, {
+                name: 'kamila',
+                aliases: ['kamila'],
+                image: 'https://files.catbox.moe/myf719.jpg'
+            }, {
+                name: 'syifa',
+                aliases: ['syifa'],
+                image: 'https://files.catbox.moe/7q5o5r.jpg'
+            }, {
+                name: 'nova',
+                aliases: ['nova'],
+                image: 'https://files.catbox.moe/xtoqgt.jpg'
+            }, {
+                name: 'anda',
+                aliases: ['anda'],
+                image: 'https://files.catbox.moe/b94hkg.jpg'
+            }, {
+                name: 'iyol',
+                aliases: ['iyol'],
+                image: 'https://files.catbox.moe/7jrnco.jpg'
+            }, {
+                name: 'sarah',
+                aliases: ['sarah'],
+                image: 'https://files.catbox.moe/51exo3.jpg'
+            }, {
+                name: 'aul',
+                aliases: ['aul'],
+                image: 'https://files.catbox.moe/00td82.jpg'
+            }, {
+                name: 'agis',
+                aliases: ['agis'],
+                image: 'https://files.catbox.moe/n0sep1.jpg'
+            }];
+
+            // ─── STATE ──────────────────────────────────────────────────────
+            let currentIndex = 0;
+            let score = 0;
+            let correctCount = 0;
+            let wrongCount = 0;
+            let isLocked = false; // untuk mencegah spam saat transisi
+
+            // ─── DOM refs ──────────────────────────────────────────────────
+            const lobbyScreen = document.getElementById('lobbyScreen');
+            const gameScreen = document.getElementById('gameScreen');
+            const resultScreen = document.getElementById('resultScreen');
+
+            const startBtn = document.getElementById('startBtn');
+            const okBtn = document.getElementById('okBtn');
+            const submitBtn = document.getElementById('submitBtn');
+            const answerInput = document.getElementById('answerInput');
+
+            const photoImg = document.getElementById('photoImg');
+            const progressText = document.getElementById('progressText');
+            const scoreText = document.getElementById('scoreText');
+            const feedback = document.getElementById('feedback');
+
+            const finalScore = document.getElementById('finalScore');
+            const finalCorrect = document.getElementById('finalCorrect');
+            const finalWrong = document.getElementById('finalWrong');
+
+            // ─── helper: switch screen ────────────────────────────────────
+            function showScreen(screenId) {
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                document.getElementById(screenId).classList.add('active');
+                if (screenId === 'gameScreen') {
+                    setTimeout(() => answerInput.focus(), 200);
+                }
+            }
+
+            // ─── helper: update UI game ───────────────────────────────────
+            function updateGameUI() {
+                const total = people.length;
+                progressText.textContent = `${currentIndex + 1} / ${total}`;
+                scoreText.textContent = score;
+
+                const person = people[currentIndex];
+                photoImg.src = person.image;
+                photoImg.alt = 'Foto ' + person.name;
+
+                photoImg.onerror = function() {
+                    this.style.display = 'none';
+                    const parent = this.parentElement;
+                    let placeholder = parent.querySelector('.img-placeholder');
+                    if (!placeholder) {
+                        placeholder = document.createElement('div');
+                        placeholder.className = 'img-placeholder';
+                        placeholder.textContent = '📷 ' + person.name;
+                        parent.appendChild(placeholder);
+                    }
+                    placeholder.style.display = 'flex';
+                };
+                photoImg.onload = function() {
+                    const parent = this.parentElement;
+                    const placeholder = parent.querySelector('.img-placeholder');
+                    if (placeholder) placeholder.style.display = 'none';
+                    this.style.display = 'block';
+                };
+
+                feedback.className = 'feedback empty';
+                feedback.textContent = '\u00A0';
+                answerInput.value = '';
+                answerInput.disabled = false;
+                answerInput.focus();
+                submitBtn.disabled = false;
+                isLocked = false;
+            }
+
+            // ─── tampilkan feedback ──────────────────────────────────────
+            function setFeedback(type, msg) {
+                feedback.className = 'feedback ' + type;
+                feedback.textContent = msg;
+            }
+
+            // ─── cek apakah jawaban cocok dengan salah satu alias ──────
+            function isAnswerValid(input, person) {
+                const lowerInput = input.toLowerCase().trim();
+                // cek di aliases (termasuk name utama)
+                return person.aliases.some(alias => alias.toLowerCase() === lowerInput);
+            }
+
+            // ─── jawab ────────────────────────────────────────────────────
+            function handleAnswer() {
+                if (isLocked) return;
+                const input = answerInput.value.trim();
+                if (!input) {
+                    setFeedback('error', '✏️ Ketik nama dulu ya!');
+                    return;
+                }
+
+                const person = people[currentIndex];
+                const isCorrect = isAnswerValid(input, person);
+
+                if (isCorrect) {
+                    // BENAR
+                    score += 10;
+                    correctCount++;
+                    setFeedback('success', '✅ Benar! +10 poin');
+                    scoreText.textContent = score;
+                    isLocked = true;
+                    answerInput.disabled = true;
+                    submitBtn.disabled = true;
+
+                    setTimeout(() => {
+                        currentIndex++;
+                        if (currentIndex < people.length) {
+                            updateGameUI();
+                        } else {
+                            showResult();
+                        }
+                    }, 1200);
+
+                } else {
+                    // SALAH
+                    score -= 10;
+                    wrongCount++;
+                    setFeedback('error', '❌ Salah! −10 poin');
+                    scoreText.textContent = score;
+                    answerInput.value = '';
+                    answerInput.focus();
+                }
+            }
+
+            // ─── show result ──────────────────────────────────────────────
+            function showResult() {
+                finalScore.textContent = score;
+                finalCorrect.textContent = correctCount;
+                finalWrong.textContent = wrongCount;
+                showScreen('resultScreen');
+            }
+
+            // ─── reset ke lobby ──────────────────────────────────────────
+            function resetToLobby() {
+                currentIndex = 0;
+                score = 0;
+                correctCount = 0;
+                wrongCount = 0;
+                isLocked = false;
+                scoreText.textContent = '0';
+                showScreen('lobbyScreen');
+                answerInput.value = '';
+                feedback.className = 'feedback empty';
+                feedback.textContent = '\u00A0';
+            }
+
+            // ─── start game ──────────────────────────────────────────────
+            function startGame() {
+                currentIndex = 0;
+                score = 0;
+                correctCount = 0;
+                wrongCount = 0;
+                scoreText.textContent = '0';
+                showScreen('gameScreen');
+                updateGameUI();
+            }
+
+            // ─── event listeners ──────────────────────────────────────────
+            startBtn.addEventListener('click', startGame);
+            okBtn.addEventListener('click', resetToLobby);
+            submitBtn.addEventListener('click', handleAnswer);
+            answerInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAnswer();
+                }
+            });
+
+            // ─── inisialisasi: tampilkan lobby ────────────────────────────
+            showScreen('lobbyScreen');
+
+            console.log('✨ Game Tebak Siapa siap!');
+            console.log('📸 Ganti gambar di array "people" dengan foto temanmu.');
+            console.log('👥 Daftar nama:', people.map(p => p.name + ' (' + p.aliases.join(', ') + ')'));
+
+        })();
+    </script>
+
+</body>
+</html>
